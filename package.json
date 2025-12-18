@@ -94,6 +94,11 @@
         "command": "flowditor.quickAddFunction",
         "title": "Quick Add Function to Flow",
         "category": "Flowditor"
+      },
+      {
+        "command": "flowditor.revealInFlow",
+        "title": "Reveal in Flow",
+        "category": "Flowditor"
       }
     ],
     "keybindings": [
@@ -163,6 +168,10 @@
         },
         {
           "command": "flowditor.expandAll",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.revealInFlow",
           "when": "false"
         }
       ]

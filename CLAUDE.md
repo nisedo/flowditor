@@ -24,7 +24,8 @@ flowditor/
 │   ├── storage/
 │   │   └── FlowStorage.ts     # Persistence layer (.vscode/flowditor.json)
 │   ├── providers/
-│   │   └── FlowsTreeProvider.ts  # TreeView data provider
+│   │   ├── FlowsTreeProvider.ts  # TreeView data provider
+│   │   └── FlowCodeLensProvider.ts  # CodeLens provider for in-editor annotations
 │   ├── commands/
 │   │   └── index.ts           # All command implementations
 │   └── utils/
@@ -46,6 +47,12 @@ flowditor/
 - Implements `TreeDataProvider<FlowItem>`
 - Fetches fresh symbol positions when building tree (handles file changes)
 - Groups functions by file URI to minimize symbol provider calls
+
+### FlowCodeLensProvider (`src/providers/FlowCodeLensProvider.ts`)
+- Implements `CodeLensProvider` to show flow membership in editor
+- Displays clickable annotations above functions that belong to flows
+- Builds function-to-flow index for efficient lookup
+- Refreshes when flows change via `refresh()` method
 
 ### Commands (`src/commands/index.ts`)
 - `createFlow` - Create new empty flow
@@ -110,6 +117,7 @@ interface FunctionData {
 | `flowditor.importFlows` | Import from JSON file |
 | `flowditor.refreshFlows` | Refresh tree view |
 | `flowditor.expandAll` | Expand all flows |
+| `flowditor.revealInFlow` | Reveal function in sidebar (from CodeLens) |
 
 ## Keybindings
 
@@ -163,13 +171,19 @@ When making changes, verify:
 - [ ] Line numbers update when file changes
 - [ ] Export/import works
 - [ ] Tree view refreshes correctly
+- [ ] CodeLens annotations appear above functions in flows
+- [ ] Clicking CodeLens reveals function in sidebar
 
 ## Common Patterns
 
-### Refreshing the Tree
+### Refreshing Tree and CodeLens
 ```typescript
-provider.refresh();  // Refreshes entire tree
-provider.refresh(element);  // Refreshes specific element
+// Use refreshAll helper in commands/index.ts
+refreshAll(provider, codeLensProvider);
+
+// Or individually:
+provider.refresh();         // Refreshes tree view
+codeLensProvider.refresh(); // Refreshes CodeLens annotations
 ```
 
 ### Getting Current Symbols

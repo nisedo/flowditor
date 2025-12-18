@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { FlowStorage } from './storage/FlowStorage';
 import { FlowsTreeProvider } from './providers/FlowsTreeProvider';
+import { FlowCodeLensProvider } from './providers/FlowCodeLensProvider';
 import { FlowItem } from './types';
 import { registerCommands } from './commands';
 
@@ -16,6 +17,9 @@ export function activate(context: vscode.ExtensionContext): void {
   // Initialize tree provider
   const flowsProvider = new FlowsTreeProvider(storage);
 
+  // Initialize code lens provider
+  const codeLensProvider = new FlowCodeLensProvider(storage);
+
   // Register tree view
   const treeView = vscode.window.createTreeView<FlowItem>('flowditor.flowsView', {
     treeDataProvider: flowsProvider,
@@ -24,8 +28,13 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(treeView);
 
+  // Register code lens provider for all file types
+  context.subscriptions.push(
+    vscode.languages.registerCodeLensProvider({ scheme: 'file' }, codeLensProvider)
+  );
+
   // Register all commands
-  registerCommands(context, storage, flowsProvider, treeView);
+  registerCommands(context, storage, flowsProvider, treeView, codeLensProvider);
 }
 
 /**

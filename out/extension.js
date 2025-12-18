@@ -38,6 +38,7 @@ exports.deactivate = deactivate;
 const vscode = __importStar(require("vscode"));
 const FlowStorage_1 = require("./storage/FlowStorage");
 const FlowsTreeProvider_1 = require("./providers/FlowsTreeProvider");
+const FlowCodeLensProvider_1 = require("./providers/FlowCodeLensProvider");
 const commands_1 = require("./commands");
 /**
  * Extension activation
@@ -48,14 +49,18 @@ function activate(context) {
     const storage = new FlowStorage_1.FlowStorage(context);
     // Initialize tree provider
     const flowsProvider = new FlowsTreeProvider_1.FlowsTreeProvider(storage);
+    // Initialize code lens provider
+    const codeLensProvider = new FlowCodeLensProvider_1.FlowCodeLensProvider(storage);
     // Register tree view
     const treeView = vscode.window.createTreeView('flowditor.flowsView', {
         treeDataProvider: flowsProvider,
         showCollapseAll: true,
     });
     context.subscriptions.push(treeView);
+    // Register code lens provider for all file types
+    context.subscriptions.push(vscode.languages.registerCodeLensProvider({ scheme: 'file' }, codeLensProvider));
     // Register all commands
-    (0, commands_1.registerCommands)(context, storage, flowsProvider, treeView);
+    (0, commands_1.registerCommands)(context, storage, flowsProvider, treeView, codeLensProvider);
 }
 /**
  * Extension deactivation

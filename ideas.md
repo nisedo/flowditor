@@ -25,4 +25,4 @@
 
 ## Integration
 - [ ] **Link to findings** - Associate flows with security findings/notes (markdown files)
-- [ ] **Code lens integration** - Show which flows a function belongs to directly in the editor
+- [x] **Code lens integration** - Show which flows a function belongs to directly in the editor

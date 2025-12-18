@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Code Lens Integration** - See which flows a function belongs to directly in the editor
+  - Annotations appear above functions that are part of any flow
+  - Shows flow name(s) the function belongs to
+  - Click to reveal the function in the Flowditor sidebar
+  - Updates automatically when flows change
+
 ## [0.1.0] - 2024-12-18
 
 ### Added

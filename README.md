@@ -21,6 +21,14 @@ When adding functions to a flow:
 - Only shows callable symbols (functions, methods, constructors)
 - Displays parent class/contract and line number
 
+### Code Lens Integration
+
+See which flows a function belongs to directly in the editor:
+- Small annotations appear above functions that are part of any flow
+- Shows flow name(s) the function belongs to
+- Click the annotation to reveal the function in the sidebar
+- Updates automatically when flows change
+
 ### Persistent Storage
 
 - Flows are saved to `.vscode/flowditor.json` in your workspace

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { FlowStorage } from '../storage/FlowStorage';
 import { FlowsTreeProvider } from '../providers/FlowsTreeProvider';
+import { FlowCodeLensProvider } from '../providers/FlowCodeLensProvider';
 import { FlowItem, FunctionData } from '../types';
 import { showFunctionPicker, getFunctionAtCursor } from '../utils/symbols';
 
@@ -13,13 +14,22 @@ const highlightDecoration = vscode.window.createTextEditorDecorationType({
 });
 
 /**
+ * Helper to refresh both tree and code lenses
+ */
+function refreshAll(provider: FlowsTreeProvider, codeLensProvider: FlowCodeLensProvider): void {
+  provider.refresh();
+  codeLensProvider.refresh();
+}
+
+/**
  * Register all extension commands
  */
 export function registerCommands(
   context: vscode.ExtensionContext,
   storage: FlowStorage,
   provider: FlowsTreeProvider,
-  treeView: vscode.TreeView<FlowItem>
+  treeView: vscode.TreeView<FlowItem>,
+  codeLensProvider: FlowCodeLensProvider
 ): void {
   // Create new flow
   context.subscriptions.push(
@@ -37,7 +47,7 @@ export function registerCommands(
 
       if (name) {
         await storage.createFlow(name.trim());
-        provider.refresh();
+        refreshAll(provider, codeLensProvider);
         vscode.window.showInformationMessage(`Flow "${name}" created`);
       }
     })
@@ -72,7 +82,7 @@ export function registerCommands(
       if (name) {
         const flow = await storage.createFlow(name.trim());
         await storage.addFunctionToFlow(flow.id, func);
-        provider.refresh();
+        refreshAll(provider, codeLensProvider);
         vscode.window.showInformationMessage(
           `Flow "${name}" created with function "${func.name}"`
         );
@@ -129,7 +139,7 @@ export function registerCommands(
 
         const added = await storage.addFunctionToFlow(flowId, func);
         if (added) {
-          provider.refresh();
+          refreshAll(provider, codeLensProvider);
           vscode.window.showInformationMessage(
             `Function "${func.name}" added to flow`
           );
@@ -165,7 +175,7 @@ export function registerCommands(
 
         if (newName) {
           await storage.renameFlow(flowItem.itemId, newName.trim());
-          provider.refresh();
+          refreshAll(provider, codeLensProvider);
           vscode.window.showInformationMessage(`Flow renamed to "${newName}"`);
         }
       }
@@ -187,7 +197,7 @@ export function registerCommands(
 
         if (confirm === 'Yes') {
           await storage.deleteFlow(flowItem.itemId);
-          provider.refresh();
+          refreshAll(provider, codeLensProvider);
           vscode.window.showInformationMessage(
             `Flow "${flowItem.label}" deleted`
           );
@@ -206,7 +216,7 @@ export function registerCommands(
         }
 
         await storage.removeFunctionFromFlow(flowItem.flowId, flowItem.itemId);
-        provider.refresh();
+        refreshAll(provider, codeLensProvider);
         vscode.window.showInformationMessage(
           `Function "${flowItem.label}" removed from flow`
         );
@@ -218,7 +228,7 @@ export function registerCommands(
   context.subscriptions.push(
     vscode.commands.registerCommand('flowditor.exportFlows', async () => {
       await storage.exportFlows();
-      provider.refresh();
+      refreshAll(provider, codeLensProvider);
     })
   );
 
@@ -227,7 +237,7 @@ export function registerCommands(
     vscode.commands.registerCommand('flowditor.importFlows', async () => {
       const count = await storage.importFlows();
       if (count > 0) {
-        provider.refresh();
+        refreshAll(provider, codeLensProvider);
       }
     })
   );
@@ -235,7 +245,7 @@ export function registerCommands(
   // Refresh flows
   context.subscriptions.push(
     vscode.commands.registerCommand('flowditor.refreshFlows', () => {
-      provider.refresh();
+      refreshAll(provider, codeLensProvider);
     })
   );
 
@@ -365,7 +375,7 @@ export function registerCommands(
       const flow = flows.find((f) => f.id === flowId);
       const added = await storage.addFunctionToFlow(flowId, func);
       if (added) {
-        provider.refresh();
+        refreshAll(provider, codeLensProvider);
         vscode.window.showInformationMessage(
           `"${func.name}" added to "${flow?.name}"`
         );
@@ -375,6 +385,58 @@ export function registerCommands(
         );
       }
     })
+  );
+
+  // Reveal function in flow (from CodeLens click)
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      'flowditor.revealInFlow',
+      async (flowId: string, functionName: string) => {
+        if (!flowId) {
+          return;
+        }
+
+        const flow = await storage.getFlow(flowId);
+        if (!flow) {
+          return;
+        }
+
+        // Find the function in the flow
+        const func = flow.functions.find((f) => f.name === functionName);
+        if (!func) {
+          return;
+        }
+
+        // Create a FlowItem for the function to reveal it in the tree
+        const flowItem = new FlowItem(
+          flow.name,
+          vscode.TreeItemCollapsibleState.Expanded,
+          'flow',
+          flow.id
+        );
+
+        const funcItem = new FlowItem(
+          func.name,
+          vscode.TreeItemCollapsibleState.None,
+          'function',
+          func.id,
+          flow.id,
+          func
+        );
+
+        try {
+          // First reveal and expand the flow
+          await treeView.reveal(flowItem, { expand: true, focus: false });
+          // Then reveal and select the function
+          await treeView.reveal(funcItem, { select: true, focus: true });
+        } catch {
+          // Fallback: just show a message
+          vscode.window.showInformationMessage(
+            `"${functionName}" is in flow "${flow.name}"`
+          );
+        }
+      }
+    )
   );
 }
 
