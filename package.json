@@ -99,12 +99,6 @@
         "command": "flowditor.revealInFlow",
         "title": "Reveal in Flow",
         "category": "Flowditor"
-      },
-      {
-        "command": "flowditor.exportFlowToMarkdown",
-        "title": "Export Flow to Markdown",
-        "category": "Flowditor",
-        "icon": "$(markdown)"
       }
     ],
     "keybindings": [
@@ -150,11 +144,6 @@
           "group": "2_delete"
         },
         {
-          "command": "flowditor.exportFlowToMarkdown",
-          "when": "view == flowditor.flowsView && viewItem == flow",
-          "group": "3_export"
-        },
-        {
           "command": "flowditor.removeFunction",
           "when": "view == flowditor.flowsView && viewItem == function",
           "group": "1_modification"
@@ -183,10 +172,6 @@
         },
         {
           "command": "flowditor.revealInFlow",
-          "when": "false"
-        },
-        {
-          "command": "flowditor.exportFlowToMarkdown",
           "when": "false"
         }
       ]
