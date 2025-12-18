@@ -1,12 +1,19 @@
 # Claude Instructions for Flowditor
 
-## Critical Rule
+## Critical Rules
 
+### 1. Commit Every Change
+**ALWAYS create a new git commit after completing each feature, fix, or change.** This allows easy reverting if needed.
+- One commit per logical change (don't bundle unrelated changes)
+- Use descriptive commit messages following conventional commits (e.g., `feat:`, `fix:`, `refactor:`)
+- Commit AFTER updating documentation and verifying the build compiles
+
+### 2. Update Documentation
 **ALWAYS update the documentation when making any changes to the codebase.** This includes:
 - README.md - User-facing documentation
 - CHANGELOG.md - Version history (add to [Unreleased] section)
 - This CLAUDE.md file - Development instructions
-- ideas.md - Feature tracking
+- ideas.md - Feature tracking (mark as completed if from ideas list)
 
 Documentation must be 100% accurate and reflect the current state of the code.
 
@@ -144,16 +151,22 @@ npm run lint       # Run ESLint
 1. Add command definition to `package.json` under `contributes.commands`
 2. Add menu entries if needed under `contributes.menus`
 3. Register handler in `src/commands/index.ts`
-4. **Update README.md with the new command**
+4. Run `npm run compile` to verify build
+5. **Update README.md with the new command**
+6. **Update CHANGELOG.md** (add to [Unreleased] section)
+7. **Commit the changes**
 
 ### Adding a New Feature
 
 1. Plan the implementation
 2. Implement the feature
-3. Test thoroughly
-4. **Update README.md**
-5. **Update ideas.md** (mark as completed if from ideas list)
-6. **Update this CLAUDE.md if architecture changes**
+3. Run `npm run compile` to verify build
+4. Test thoroughly
+5. **Update README.md**
+6. **Update CHANGELOG.md** (add to [Unreleased] section)
+7. **Update ideas.md** (mark as completed if from ideas list)
+8. **Update this CLAUDE.md if architecture changes**
+9. **Commit the changes** with a descriptive message (e.g., `feat: Add <feature name>`)
 
 ## Storage Location
 
