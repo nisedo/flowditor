@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to the Flowditor extension will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2024-12-18
+
+### Added
+
+- **Flow Management**
+  - Create new flows from sidebar or Command Palette
+  - Create flow from selected function
+  - Rename and delete flows
+  - Expand all / Collapse all flows in sidebar
+
+- **Function Management**
+  - Add functions to flows via symbol picker
+  - Quick add function at cursor with `Cmd+Shift+A` / `Ctrl+Shift+A`
+  - Remove functions from flows
+  - Visible functions prioritized in picker (marked with eye icon)
+
+- **Navigation**
+  - Click function in sidebar to jump to its location
+  - 500ms highlight on navigation for visibility
+  - Line numbers update automatically when files change
+
+- **Storage**
+  - Flows stored in `.vscode/flowditor.json` (visible, shareable)
+  - Export flows to JSON file
+  - Import flows from JSON file
+
+- **UI**
+  - Dedicated sidebar panel with activity bar icon
+  - Tree view with flows and nested functions
+  - Context menus for flow and function management
+  - File name and line number shown for each function
+
+### Technical
+
+- Symbol-based navigation (resilient to file changes)
+- Groups symbol fetches by file URI for performance
+- Filters to callable symbols only (Function, Method, Constructor)
+
+---
+
+## Version History Summary
+
+| Version | Date | Highlights |
+|---------|------|------------|
+| 0.1.0 | 2024-12-18 | Initial release with core flow management features |
+
+---
+
+## Upgrade Notes
+
+### 0.1.0
+
+Initial release - no upgrade steps required.

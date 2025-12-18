@@ -1,0 +1,185 @@
+{
+  "name": "flowditor",
+  "displayName": "Flowditor",
+  "description": "Create and manage code flows for security auditing - track function sequences and navigate codebases efficiently",
+  "version": "0.1.0",
+  "publisher": "nisedo",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "flowditor",
+          "title": "Flowditor",
+          "icon": "resources/flowditor-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "flowditor": [
+        {
+          "id": "flowditor.flowsView",
+          "name": "Flows"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "flowditor.createFlow",
+        "title": "Create New Flow",
+        "category": "Flowditor",
+        "icon": "$(add)"
+      },
+      {
+        "command": "flowditor.createFlowFromFunction",
+        "title": "Create Flow from Function",
+        "category": "Flowditor"
+      },
+      {
+        "command": "flowditor.addFunctionToFlow",
+        "title": "Add Function to Flow",
+        "category": "Flowditor",
+        "icon": "$(add)"
+      },
+      {
+        "command": "flowditor.deleteFlow",
+        "title": "Delete Flow",
+        "category": "Flowditor",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "flowditor.renameFlow",
+        "title": "Rename Flow",
+        "category": "Flowditor",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "flowditor.removeFunction",
+        "title": "Remove from Flow",
+        "category": "Flowditor",
+        "icon": "$(remove)"
+      },
+      {
+        "command": "flowditor.exportFlows",
+        "title": "Export Flows to JSON",
+        "category": "Flowditor",
+        "icon": "$(export)"
+      },
+      {
+        "command": "flowditor.importFlows",
+        "title": "Import Flows from JSON",
+        "category": "Flowditor",
+        "icon": "$(import)"
+      },
+      {
+        "command": "flowditor.refreshFlows",
+        "title": "Refresh Flows",
+        "category": "Flowditor",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "flowditor.expandAll",
+        "title": "Expand All",
+        "category": "Flowditor",
+        "icon": "$(expand-all)"
+      },
+      {
+        "command": "flowditor.quickAddFunction",
+        "title": "Quick Add Function to Flow",
+        "category": "Flowditor"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "flowditor.quickAddFunction",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a",
+        "when": "editorTextFocus"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "flowditor.createFlow",
+          "when": "view == flowditor.flowsView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "flowditor.refreshFlows",
+          "when": "view == flowditor.flowsView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "flowditor.expandAll",
+          "when": "view == flowditor.flowsView",
+          "group": "navigation@99"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "flowditor.addFunctionToFlow",
+          "when": "view == flowditor.flowsView && viewItem == flow",
+          "group": "1_modification@1"
+        },
+        {
+          "command": "flowditor.renameFlow",
+          "when": "view == flowditor.flowsView && viewItem == flow",
+          "group": "1_modification@2"
+        },
+        {
+          "command": "flowditor.deleteFlow",
+          "when": "view == flowditor.flowsView && viewItem == flow",
+          "group": "2_delete"
+        },
+        {
+          "command": "flowditor.removeFunction",
+          "when": "view == flowditor.flowsView && viewItem == function",
+          "group": "1_modification"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "flowditor.deleteFlow",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.renameFlow",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.removeFunction",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.refreshFlows",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.expandAll",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.55.0",
+    "typescript": "^5.3.3"
+  }
+}
