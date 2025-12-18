@@ -90,6 +90,7 @@ Right-click a flow to:
 - **Add Function to Flow** - Add more functions
 - **Rename Flow** - Change the flow name
 - **Delete Flow** - Remove the flow
+- **Export Flow to Markdown** - Export all function code to a markdown file
 
 Right-click a function to:
 - **Remove from Flow** - Remove the function from its flow

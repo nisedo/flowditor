@@ -328,6 +328,51 @@ function registerCommands(context, storage, provider, treeView, codeLensProvider
             vscode.window.showInformationMessage(`"${functionName}" is in flow "${flow.name}"`);
         }
     }));
+    // Export flow to markdown
+    context.subscriptions.push(vscode.commands.registerCommand('flowditor.exportFlowToMarkdown', async (flowItem) => {
+        if (!flowItem || flowItem.itemType !== 'flow') {
+            return;
+        }
+        const flow = await storage.getFlow(flowItem.itemId);
+        if (!flow || flow.functions.length === 0) {
+            vscode.window.showWarningMessage('Flow is empty');
+            return;
+        }
+        let markdown = `# Flow: ${flow.name}\n\n`;
+        for (let i = 0; i < flow.functions.length; i++) {
+            const func = flow.functions[i];
+            const uri = vscode.Uri.parse(func.uri);
+            try {
+                const doc = await vscode.workspace.openTextDocument(uri);
+                const startLine = func.range.start.line;
+                const endLine = func.range.end.line;
+                // Extract function code
+                const code = doc.getText(new vscode.Range(startLine, 0, endLine + 1, 0));
+                // Get language ID for code fence
+                const lang = doc.languageId;
+                // Get relative file path
+                const relativePath = vscode.workspace.asRelativePath(uri);
+                markdown += `## ${i + 1}. ${func.name}\n`;
+                markdown += `**File:** \`${relativePath}:${startLine + 1}\`\n\n`;
+                markdown += `\`\`\`${lang}\n${code.trimEnd()}\n\`\`\`\n\n`;
+            }
+            catch {
+                markdown += `## ${i + 1}. ${func.name}\n`;
+                markdown += `*Could not read function code*\n\n`;
+            }
+        }
+        // Show save dialog
+        const defaultName = flow.name.toLowerCase().replace(/\s+/g, '-') + '.md';
+        const saveUri = await vscode.window.showSaveDialog({
+            defaultUri: vscode.Uri.file(defaultName),
+            filters: { Markdown: ['md'] },
+            saveLabel: 'Export Flow',
+        });
+        if (saveUri) {
+            await vscode.workspace.fs.writeFile(saveUri, Buffer.from(markdown, 'utf-8'));
+            vscode.window.showInformationMessage(`Flow exported to ${saveUri.fsPath}`);
+        }
+    }));
 }
 /**
  * Recursively find a symbol by name in the symbol tree

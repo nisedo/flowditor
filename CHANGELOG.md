@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Click to reveal the function in the Flowditor sidebar
   - Updates automatically when flows change
 
+- **Export Flow to Markdown** - Export a flow as a markdown file with all function code
+  - Right-click a flow and select "Export Flow to Markdown"
+  - Generates numbered sections with file paths and syntax-highlighted code
+  - Useful for documentation, sharing, or code review
+
 ## [0.1.0] - 2024-12-18
 
 ### Added
