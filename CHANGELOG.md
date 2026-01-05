@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Source mapping to navigate directly to function definitions
   - Requires Slither (`pip install slither-analyzer`)
 
+- **AI Analysis Prompt Generator** - Use AI to detect flows in any smart contract language
+  - Generate prompts for Claude Code or Claude web to analyze your codebase
+  - Supports scope files (`scope.txt` or `scope.md`) to limit analysis to specific files
+  - Falls back to all code files when no scope file exists
+  - Supports Solidity, Rust (Solana), FunC (TON), Move (Aptos/Sui), Cairo (StarkNet), Vyper
+  - Copy to clipboard, save to file, or preview in editor
+
 ## [0.1.0] - 2024-12-18
 
 ### Added

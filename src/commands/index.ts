@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
 import { FlowStorage } from '../storage/FlowStorage';
 import { FlowsTreeProvider } from '../providers/FlowsTreeProvider';
 import { FlowCodeLensProvider } from '../providers/FlowCodeLensProvider';
@@ -12,6 +13,11 @@ import {
   mapSlitherFunctionsToSource,
   cleanupSlitherFiles,
 } from '../utils/slither';
+import {
+  getFilesForAnalysis,
+  generateAIAnalysisPrompt,
+  estimateTokenCount,
+} from '../utils/aiPrompt';
 
 /**
  * Decoration type for highlighting navigated functions
@@ -718,6 +724,94 @@ export function registerCommands(
       if (slitherProvider) {
         slitherProvider.refresh();
       }
+    })
+  );
+
+  // ========== AI ANALYSIS COMMANDS ==========
+
+  // Generate AI analysis prompt
+  context.subscriptions.push(
+    vscode.commands.registerCommand('flowditor.generateAIPrompt', async () => {
+      const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+      if (!workspaceFolder) {
+        vscode.window.showErrorMessage('No workspace folder open');
+        return;
+      }
+
+      const workspacePath = workspaceFolder.uri.fsPath;
+
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: 'Generating AI Analysis Prompt',
+          cancellable: false,
+        },
+        async (progress) => {
+          progress.report({ message: 'Scanning for scope file...' });
+
+          // Get files for analysis
+          const { files, scopeFile, usedScope } = await getFilesForAnalysis(workspacePath);
+
+          if (files.length === 0) {
+            vscode.window.showWarningMessage(
+              'No code files found. Add files to scope.txt or ensure code files exist in the workspace.'
+            );
+            return;
+          }
+
+          progress.report({ message: `Found ${files.length} files, generating prompt...` });
+
+          // Generate the prompt
+          const prompt = generateAIAnalysisPrompt(workspacePath, files, scopeFile);
+          const tokenEstimate = estimateTokenCount(prompt);
+
+          // Ask user what to do with the prompt
+          const action = await vscode.window.showQuickPick(
+            [
+              { label: '$(clippy) Copy to Clipboard', value: 'clipboard' },
+              { label: '$(file) Save to File', value: 'file' },
+              { label: '$(eye) Preview in Editor', value: 'preview' },
+            ],
+            {
+              placeHolder: `Generated prompt (~${Math.round(tokenEstimate / 1000)}k tokens) from ${files.length} files${usedScope ? ` (from ${scopeFile})` : ' (all code files)'}`,
+            }
+          );
+
+          if (!action) {
+            return;
+          }
+
+          switch (action.value) {
+            case 'clipboard':
+              await vscode.env.clipboard.writeText(prompt);
+              vscode.window.showInformationMessage(
+                `Prompt copied to clipboard (~${Math.round(tokenEstimate / 1000)}k tokens). Paste it into Claude Code or Claude web.`
+              );
+              break;
+
+            case 'file': {
+              const saveUri = await vscode.window.showSaveDialog({
+                defaultUri: vscode.Uri.file(path.join(workspacePath, 'flowditor-ai-prompt.md')),
+                filters: { 'Markdown': ['md'], 'Text': ['txt'] },
+              });
+              if (saveUri) {
+                await vscode.workspace.fs.writeFile(saveUri, Buffer.from(prompt, 'utf-8'));
+                vscode.window.showInformationMessage(`Prompt saved to ${saveUri.fsPath}`);
+              }
+              break;
+            }
+
+            case 'preview': {
+              const doc = await vscode.workspace.openTextDocument({
+                content: prompt,
+                language: 'markdown',
+              });
+              await vscode.window.showTextDocument(doc, { preview: true });
+              break;
+            }
+          }
+        }
+      );
     })
   );
 }

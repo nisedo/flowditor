@@ -133,6 +133,12 @@
         "title": "Refresh Slither Analysis",
         "category": "Flowditor",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "flowditor.generateAIPrompt",
+        "title": "Generate AI Analysis Prompt",
+        "category": "Flowditor",
+        "icon": "$(hubot)"
       }
     ],
     "keybindings": [

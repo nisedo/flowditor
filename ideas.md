@@ -27,3 +27,4 @@
 - [ ] **Link to findings** - Associate flows with security findings/notes (markdown files)
 - [x] **Code lens integration** - Show which flows a function belongs to directly in the editor
 - [x] **Slither integration** - Auto-detect entry points and call flows from Slither analysis
+- [x] **AI prompt generation** - Generate prompts for Claude to analyze non-Solidity codebases

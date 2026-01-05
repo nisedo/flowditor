@@ -40,6 +40,24 @@ Automatically detect entry points and call flows in Solidity smart contracts usi
 
 **Requirements**: Slither must be installed (`pip install slither-analyzer`)
 
+### AI-Powered Flow Detection (Any Language)
+
+For non-Solidity codebases (Solana/Rust, TON/FunC, Move, Cairo, etc.), use AI to analyze your code:
+
+1. **Create a scope file** (optional): Add `scope.txt` or `scope.md` to your project root listing in-scope files
+2. **Generate prompt**: Run `Flowditor: Generate AI Analysis Prompt`
+3. **Analyze with Claude**: Copy the prompt to Claude Code or Claude web
+4. **Import results**: Save Claude's JSON response and use `Import Flows from JSON`
+
+**Scope file format** (`scope.txt` or `scope.md`):
+```
+src/token.rs
+src/vault.rs
+programs/staking/src/lib.rs
+```
+
+If no scope file exists, all code files in the workspace are included.
+
 ### Persistent Storage
 
 - Flows are saved to `.vscode/flowditor.json` in your workspace
@@ -121,6 +139,7 @@ Right-click a function to:
 | `Flowditor: Export Flows to JSON` | Export all flows to file | - |
 | `Flowditor: Import Flows from JSON` | Import flows from file | - |
 | `Flowditor: Run Slither Analysis` | Analyze Solidity contracts with Slither | - |
+| `Flowditor: Generate AI Analysis Prompt` | Generate prompt for AI-based flow detection | - |
 
 ## Storage
 

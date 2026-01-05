@@ -38,7 +38,8 @@ flowditor/
 │   │   └── index.ts           # All command implementations (including Slither commands)
 │   └── utils/
 │       ├── symbols.ts         # Symbol provider utilities
-│       └── slither.ts         # Slither integration (run analysis, parse output, map to source)
+│       ├── slither.ts         # Slither integration (run analysis, parse output, map to source)
+│       └── aiPrompt.ts        # AI prompt generation for flow detection
 ├── resources/
 │   └── flowditor-icon.svg     # Activity bar icon
 ├── package.json               # Extension manifest
@@ -91,6 +92,13 @@ flowditor/
 - `parseDotFile()` - Parse call-graph DOT file format
 - `buildFlowFromEntryPoint()` - Traverse call graph to build function list
 - `mapSlitherFunctionsToSource()` - Map Slither function names to VSCode DocumentSymbols
+
+### AI Prompt Utilities (`src/utils/aiPrompt.ts`)
+- `findScopeFile()` - Look for scope.txt or scope.md in workspace root
+- `findAllCodeFiles()` - Find all code files when no scope file exists
+- `generateAIAnalysisPrompt()` - Generate the AI prompt with code and instructions
+- `getFilesForAnalysis()` - Get files based on scope file or all code files
+- `estimateTokenCount()` - Rough token estimate for the generated prompt
 
 ## Data Types
 
@@ -183,6 +191,12 @@ interface CallGraphNode {
 | `flowditor.convertAllSlitherToFlows` | Convert all entry points from a contract to flows |
 | `flowditor.refreshSlither` | Refresh the Slither tree view |
 
+### AI Analysis Commands
+
+| Command ID | Description |
+|------------|-------------|
+| `flowditor.generateAIPrompt` | Generate AI analysis prompt for flow detection |
+
 ## Keybindings
 
 | Key | Command |
@@ -251,6 +265,14 @@ When making changes, verify:
 - [ ] "Convert to Flow" creates a manual flow with correct functions
 - [ ] "Convert All Entry Points" batch-creates flows
 - [ ] Functions in Slither view navigate to source code
+
+### AI Prompt Testing
+- [ ] Scope file (scope.txt/scope.md) is detected and parsed
+- [ ] Files listed in scope are included in prompt
+- [ ] Falls back to all code files when no scope file exists
+- [ ] Prompt can be copied to clipboard
+- [ ] Prompt can be saved to file
+- [ ] Prompt can be previewed in editor
 
 ## Common Patterns
 
