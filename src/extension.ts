@@ -20,10 +20,12 @@ export function activate(context: vscode.ExtensionContext): void {
   // Initialize code lens provider
   const codeLensProvider = new FlowCodeLensProvider(storage);
 
-  // Register tree view
+  // Register tree view with drag-and-drop support
   const treeView = vscode.window.createTreeView<FlowItem>('flowditor.flowsView', {
     treeDataProvider: flowsProvider,
     showCollapseAll: true,
+    dragAndDropController: flowsProvider,
+    canSelectMany: false,
   });
 
   context.subscriptions.push(treeView);

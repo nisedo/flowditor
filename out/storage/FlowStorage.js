@@ -193,6 +193,29 @@ class FlowStorage {
         }
     }
     /**
+     * Move a function within a flow to a new position
+     * @param flowId The flow ID
+     * @param functionId The function ID to move
+     * @param targetIndex The target index (0-based) where the function should be placed
+     */
+    async moveFunctionInFlow(flowId, functionId, targetIndex) {
+        const flow = await this.getFlow(flowId);
+        if (!flow) {
+            return false;
+        }
+        const currentIndex = flow.functions.findIndex((f) => f.id === functionId);
+        if (currentIndex === -1 || currentIndex === targetIndex) {
+            return false;
+        }
+        // Remove function from current position
+        const [movedFunction] = flow.functions.splice(currentIndex, 1);
+        // Insert at target position (adjust if removing shifted the index)
+        const adjustedIndex = targetIndex > currentIndex ? targetIndex : targetIndex;
+        flow.functions.splice(adjustedIndex, 0, movedFunction);
+        await this.updateFlow(flowId, { functions: flow.functions });
+        return true;
+    }
+    /**
      * Export all flows to a JSON file
      */
     async exportFlows() {

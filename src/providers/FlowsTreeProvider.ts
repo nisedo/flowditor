@@ -3,13 +3,24 @@ import { FlowItem, FunctionData } from '../types';
 import { FlowStorage } from '../storage/FlowStorage';
 
 /**
- * Tree data provider for the flows view
+ * MIME type for drag and drop operations
  */
-export class FlowsTreeProvider implements vscode.TreeDataProvider<FlowItem> {
+const FLOWDITOR_MIME_TYPE = 'application/vnd.flowditor.function';
+
+/**
+ * Tree data provider for the flows view with drag-and-drop support
+ */
+export class FlowsTreeProvider
+  implements vscode.TreeDataProvider<FlowItem>, vscode.TreeDragAndDropController<FlowItem>
+{
   private _onDidChangeTreeData: vscode.EventEmitter<FlowItem | undefined | null | void> =
     new vscode.EventEmitter<FlowItem | undefined | null | void>();
   readonly onDidChangeTreeData: vscode.Event<FlowItem | undefined | null | void> =
     this._onDidChangeTreeData.event;
+
+  // Drag and drop configuration
+  readonly dropMimeTypes: readonly string[] = [FLOWDITOR_MIME_TYPE];
+  readonly dragMimeTypes: readonly string[] = [FLOWDITOR_MIME_TYPE];
 
   constructor(private storage: FlowStorage) {}
 
@@ -186,5 +197,113 @@ export class FlowsTreeProvider implements vscode.TreeDataProvider<FlowItem> {
       }
     }
     return undefined;
+  }
+
+  /**
+   * Handle drag start - store the dragged function data
+   */
+  handleDrag(
+    source: readonly FlowItem[],
+    dataTransfer: vscode.DataTransfer,
+    _token: vscode.CancellationToken
+  ): void {
+    // Only allow dragging functions, not flows
+    const functionItems = source.filter((item) => item.itemType === 'function');
+    if (functionItems.length === 0) {
+      return;
+    }
+
+    // Store the function item data for the drop handler
+    const dragData = functionItems.map((item) => ({
+      itemId: item.itemId,
+      flowId: item.flowId,
+      label: item.label,
+    }));
+
+    dataTransfer.set(FLOWDITOR_MIME_TYPE, new vscode.DataTransferItem(JSON.stringify(dragData)));
+  }
+
+  /**
+   * Handle drop - reorder functions within the same flow
+   */
+  async handleDrop(
+    target: FlowItem | undefined,
+    dataTransfer: vscode.DataTransfer,
+    _token: vscode.CancellationToken
+  ): Promise<void> {
+    const transferItem = dataTransfer.get(FLOWDITOR_MIME_TYPE);
+    if (!transferItem) {
+      return;
+    }
+
+    const dragData: Array<{ itemId: string; flowId: string; label: string }> = JSON.parse(
+      await transferItem.asString()
+    );
+
+    if (dragData.length === 0) {
+      return;
+    }
+
+    const draggedItem = dragData[0];
+
+    // Determine target flow and position
+    let targetFlowId: string | undefined;
+    let targetIndex: number = -1;
+
+    if (!target) {
+      // Dropped on empty space - not supported
+      return;
+    }
+
+    if (target.itemType === 'flow') {
+      // Dropped on a flow header - move to end of that flow
+      targetFlowId = target.itemId;
+      const flow = await this.storage.getFlow(targetFlowId);
+      if (flow) {
+        targetIndex = flow.functions.length;
+      }
+    } else if (target.itemType === 'function') {
+      // Dropped on a function - insert at that position
+      targetFlowId = target.flowId;
+      if (targetFlowId) {
+        const flow = await this.storage.getFlow(targetFlowId);
+        if (flow) {
+          targetIndex = flow.functions.findIndex((f) => f.id === target.itemId);
+        }
+      }
+    }
+
+    // Only allow reordering within the same flow
+    if (!targetFlowId || targetFlowId !== draggedItem.flowId) {
+      vscode.window.showWarningMessage('Functions can only be reordered within the same flow');
+      return;
+    }
+
+    if (targetIndex === -1) {
+      return;
+    }
+
+    // Show confirmation dialog
+    const confirm = await vscode.window.showInformationMessage(
+      `Move "${draggedItem.label}" to position ${targetIndex + 1}?`,
+      { modal: false },
+      'Move',
+      'Cancel'
+    );
+
+    if (confirm !== 'Move') {
+      return;
+    }
+
+    // Perform the move
+    const success = await this.storage.moveFunctionInFlow(
+      targetFlowId,
+      draggedItem.itemId,
+      targetIndex
+    );
+
+    if (success) {
+      this.refresh();
+    }
   }
 }

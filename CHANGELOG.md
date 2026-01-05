@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Drag-and-Drop Reordering** - Rearrange functions within a flow by dragging
+  - Drag functions in the sidebar to reorder them
+  - Drop on another function to insert at that position
+  - Confirmation dialog prevents accidental moves
+  - Only allows reordering within the same flow
+
 - **Code Lens Integration** - See which flows a function belongs to directly in the editor
   - Annotations appear above functions that are part of any flow
   - Shows flow name(s) the function belongs to

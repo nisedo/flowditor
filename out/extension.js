@@ -51,10 +51,12 @@ function activate(context) {
     const flowsProvider = new FlowsTreeProvider_1.FlowsTreeProvider(storage);
     // Initialize code lens provider
     const codeLensProvider = new FlowCodeLensProvider_1.FlowCodeLensProvider(storage);
-    // Register tree view
+    // Register tree view with drag-and-drop support
     const treeView = vscode.window.createTreeView('flowditor.flowsView', {
         treeDataProvider: flowsProvider,
         showCollapseAll: true,
+        dragAndDropController: flowsProvider,
+        canSelectMany: false,
     });
     context.subscriptions.push(treeView);
     // Register code lens provider for all file types

@@ -37,13 +37,20 @@ exports.FlowsTreeProvider = void 0;
 const vscode = __importStar(require("vscode"));
 const types_1 = require("../types");
 /**
- * Tree data provider for the flows view
+ * MIME type for drag and drop operations
+ */
+const FLOWDITOR_MIME_TYPE = 'application/vnd.flowditor.function';
+/**
+ * Tree data provider for the flows view with drag-and-drop support
  */
 class FlowsTreeProvider {
     constructor(storage) {
         this.storage = storage;
         this._onDidChangeTreeData = new vscode.EventEmitter();
         this.onDidChangeTreeData = this._onDidChangeTreeData.event;
+        // Drag and drop configuration
+        this.dropMimeTypes = [FLOWDITOR_MIME_TYPE];
+        this.dragMimeTypes = [FLOWDITOR_MIME_TYPE];
     }
     /**
      * Refresh the entire tree or a specific element
@@ -177,6 +184,80 @@ class FlowsTreeProvider {
             }
         }
         return undefined;
+    }
+    /**
+     * Handle drag start - store the dragged function data
+     */
+    handleDrag(source, dataTransfer, _token) {
+        // Only allow dragging functions, not flows
+        const functionItems = source.filter((item) => item.itemType === 'function');
+        if (functionItems.length === 0) {
+            return;
+        }
+        // Store the function item data for the drop handler
+        const dragData = functionItems.map((item) => ({
+            itemId: item.itemId,
+            flowId: item.flowId,
+            label: item.label,
+        }));
+        dataTransfer.set(FLOWDITOR_MIME_TYPE, new vscode.DataTransferItem(JSON.stringify(dragData)));
+    }
+    /**
+     * Handle drop - reorder functions within the same flow
+     */
+    async handleDrop(target, dataTransfer, _token) {
+        const transferItem = dataTransfer.get(FLOWDITOR_MIME_TYPE);
+        if (!transferItem) {
+            return;
+        }
+        const dragData = JSON.parse(await transferItem.asString());
+        if (dragData.length === 0) {
+            return;
+        }
+        const draggedItem = dragData[0];
+        // Determine target flow and position
+        let targetFlowId;
+        let targetIndex = -1;
+        if (!target) {
+            // Dropped on empty space - not supported
+            return;
+        }
+        if (target.itemType === 'flow') {
+            // Dropped on a flow header - move to end of that flow
+            targetFlowId = target.itemId;
+            const flow = await this.storage.getFlow(targetFlowId);
+            if (flow) {
+                targetIndex = flow.functions.length;
+            }
+        }
+        else if (target.itemType === 'function') {
+            // Dropped on a function - insert at that position
+            targetFlowId = target.flowId;
+            if (targetFlowId) {
+                const flow = await this.storage.getFlow(targetFlowId);
+                if (flow) {
+                    targetIndex = flow.functions.findIndex((f) => f.id === target.itemId);
+                }
+            }
+        }
+        // Only allow reordering within the same flow
+        if (!targetFlowId || targetFlowId !== draggedItem.flowId) {
+            vscode.window.showWarningMessage('Functions can only be reordered within the same flow');
+            return;
+        }
+        if (targetIndex === -1) {
+            return;
+        }
+        // Show confirmation dialog
+        const confirm = await vscode.window.showInformationMessage(`Move "${draggedItem.label}" to position ${targetIndex + 1}?`, { modal: false }, 'Move', 'Cancel');
+        if (confirm !== 'Move') {
+            return;
+        }
+        // Perform the move
+        const success = await this.storage.moveFunctionInFlow(targetFlowId, draggedItem.itemId, targetIndex);
+        if (success) {
+            this.refresh();
+        }
     }
 }
 exports.FlowsTreeProvider = FlowsTreeProvider;

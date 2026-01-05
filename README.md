@@ -12,7 +12,8 @@ Flows are named collections of functions that represent execution paths, attack 
 - **Add functions** to flows via symbol picker
 - **Quick add** the function at cursor with a keyboard shortcut
 - **Navigate** by clicking any function to jump to its location
-- **Reorder, rename, delete** flows and functions
+- **Drag and drop** to reorder functions within a flow
+- **Rename, delete** flows and functions
 
 ### Smart Function Picker
 
@@ -93,6 +94,14 @@ Right-click a flow to:
 
 Right-click a function to:
 - **Remove from Flow** - Remove the function from its flow
+
+### Reordering Functions
+
+Drag and drop functions within a flow to reorder them:
+1. Click and drag a function in the sidebar
+2. Drop it on another function to insert at that position
+3. A confirmation dialog appears to prevent accidental moves
+4. Click "Move" to confirm or "Cancel" to abort
 
 ### Export/Import
 

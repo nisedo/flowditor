@@ -55,6 +55,13 @@ export declare class FlowStorage {
      */
     removeFunctionFromFlow(flowId: string, functionId: string): Promise<void>;
     /**
+     * Move a function within a flow to a new position
+     * @param flowId The flow ID
+     * @param functionId The function ID to move
+     * @param targetIndex The target index (0-based) where the function should be placed
+     */
+    moveFunctionInFlow(flowId: string, functionId: string, targetIndex: number): Promise<boolean>;
+    /**
      * Export all flows to a JSON file
      */
     exportFlows(): Promise<void>;
