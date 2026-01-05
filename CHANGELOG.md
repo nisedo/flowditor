@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Click to reveal the function in the Flowditor sidebar
   - Updates automatically when flows change
 
+- **Slither Integration** - Automatically detect entry points and call flows in Solidity contracts
+  - New "Slither Analysis" panel in the sidebar
+  - Run Slither to detect all public/external entry points
+  - View call chains from entry points to internal functions
+  - Convert detected flows to manual flows for annotation
+  - Batch convert all entry points from a contract
+  - Source mapping to navigate directly to function definitions
+  - Requires Slither (`pip install slither-analyzer`)
+
 ## [0.1.0] - 2024-12-18
 
 ### Added

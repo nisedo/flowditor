@@ -37,6 +37,7 @@ exports.registerCommands = registerCommands;
 const vscode = __importStar(require("vscode"));
 const types_1 = require("../types");
 const symbols_1 = require("../utils/symbols");
+const slither_1 = require("../utils/slither");
 /**
  * Decoration type for highlighting navigated functions
  */
@@ -54,7 +55,7 @@ function refreshAll(provider, codeLensProvider) {
 /**
  * Register all extension commands
  */
-function registerCommands(context, storage, provider, treeView, codeLensProvider) {
+function registerCommands(context, storage, provider, treeView, codeLensProvider, slitherProvider) {
     // Create new flow
     context.subscriptions.push(vscode.commands.registerCommand('flowditor.createFlow', async () => {
         const name = await vscode.window.showInputBox({
@@ -326,6 +327,188 @@ function registerCommands(context, storage, provider, treeView, codeLensProvider
         catch {
             // Fallback: just show a message
             vscode.window.showInformationMessage(`"${functionName}" is in flow "${flow.name}"`);
+        }
+    }));
+    // ========== SLITHER COMMANDS ==========
+    // Run Slither analysis
+    context.subscriptions.push(vscode.commands.registerCommand('flowditor.runSlitherAnalysis', async () => {
+        if (!slitherProvider) {
+            vscode.window.showErrorMessage('Slither provider not initialized');
+            return;
+        }
+        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+        if (!workspaceFolder) {
+            vscode.window.showErrorMessage('No workspace folder open');
+            return;
+        }
+        // Check if Slither is installed
+        const isInstalled = await (0, slither_1.checkSlitherInstalled)();
+        if (!isInstalled) {
+            const install = await vscode.window.showErrorMessage('Slither is not installed. Install it with: pip install slither-analyzer', 'Copy Command');
+            if (install === 'Copy Command') {
+                await vscode.env.clipboard.writeText('pip install slither-analyzer');
+                vscode.window.showInformationMessage('Command copied to clipboard');
+            }
+            return;
+        }
+        // Ask user to select target (workspace or specific file)
+        const target = await vscode.window.showQuickPick([
+            { label: 'Analyze Entire Workspace', value: 'workspace' },
+            { label: 'Analyze Specific Contract', value: 'file' },
+        ], { placeHolder: 'Select analysis target' });
+        if (!target) {
+            return;
+        }
+        let targetPath = workspaceFolder.uri.fsPath;
+        if (target.value === 'file') {
+            // Let user select a Solidity file
+            const files = await vscode.window.showOpenDialog({
+                canSelectFiles: true,
+                canSelectFolders: false,
+                canSelectMany: false,
+                filters: { 'Solidity Files': ['sol'] },
+                defaultUri: workspaceFolder.uri,
+            });
+            if (!files || files.length === 0) {
+                return;
+            }
+            targetPath = files[0].fsPath;
+        }
+        // Show progress
+        slitherProvider.setAnalyzing(true);
+        await vscode.window.withProgress({
+            location: vscode.ProgressLocation.Notification,
+            title: 'Running Slither Analysis',
+            cancellable: false,
+        }, async (progress) => {
+            progress.report({ message: 'Detecting entry points and call graphs...' });
+            const result = await (0, slither_1.runSlitherAnalysis)(workspaceFolder.uri.fsPath, targetPath);
+            slitherProvider.setAnalyzing(false);
+            slitherProvider.setAnalysisResult(result);
+            if (result.success) {
+                vscode.window.showInformationMessage(`Slither analysis complete: Found ${result.entryPoints.length} entry points in ${result.contracts.length} contracts`);
+                // Clean up DOT files
+                (0, slither_1.cleanupSlitherFiles)(workspaceFolder.uri.fsPath);
+            }
+            else {
+                vscode.window.showErrorMessage(`Slither analysis failed: ${result.error}`);
+            }
+        });
+    }));
+    // Clear Slither analysis
+    context.subscriptions.push(vscode.commands.registerCommand('flowditor.clearSlitherAnalysis', () => {
+        if (slitherProvider) {
+            slitherProvider.clearAnalysis();
+            vscode.window.showInformationMessage('Slither analysis cleared');
+        }
+    }));
+    // Convert Slither entry point to manual flow
+    context.subscriptions.push(vscode.commands.registerCommand('flowditor.convertSlitherToFlow', async (slitherItem) => {
+        if (!slitherProvider) {
+            vscode.window.showErrorMessage('Slither provider not initialized');
+            return;
+        }
+        if (!slitherItem || slitherItem.itemType !== 'entry-point' || !slitherItem.entryPointData) {
+            vscode.window.showWarningMessage('Select an entry point to convert');
+            return;
+        }
+        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+        if (!workspaceFolder) {
+            vscode.window.showErrorMessage('No workspace folder open');
+            return;
+        }
+        const entryPoint = slitherItem.entryPointData;
+        // Build the flow
+        const entryPointObj = {
+            contract: entryPoint.contract,
+            function: entryPoint.function,
+            signature: `${entryPoint.function}()`,
+            visibility: entryPoint.visibility,
+            modifiers: [],
+        };
+        const functionNames = (0, slither_1.buildFlowFromEntryPoint)(entryPointObj, slitherProvider.getCallGraph());
+        // Map to source
+        const functions = await (0, slither_1.mapSlitherFunctionsToSource)(functionNames, workspaceFolder.uri);
+        // Prompt for flow name
+        const flowName = await vscode.window.showInputBox({
+            placeHolder: 'Enter flow name',
+            prompt: 'Create flow from Slither entry point',
+            value: `${entryPoint.contract}.${entryPoint.function}`,
+            validateInput: (value) => {
+                if (!value || value.trim().length === 0) {
+                    return 'Flow name cannot be empty';
+                }
+                return null;
+            },
+        });
+        if (!flowName) {
+            return;
+        }
+        // Create the flow
+        const flow = await storage.createFlow(flowName.trim());
+        // Add all functions to the flow
+        for (const func of functions) {
+            await storage.addFunctionToFlow(flow.id, func);
+        }
+        refreshAll(provider, codeLensProvider);
+        vscode.window.showInformationMessage(`Flow "${flowName}" created with ${functions.length} functions`);
+    }));
+    // Convert all Slither entry points for a contract to flows
+    context.subscriptions.push(vscode.commands.registerCommand('flowditor.convertAllSlitherToFlows', async (slitherItem) => {
+        if (!slitherProvider) {
+            vscode.window.showErrorMessage('Slither provider not initialized');
+            return;
+        }
+        if (!slitherItem || slitherItem.itemType !== 'contract') {
+            vscode.window.showWarningMessage('Select a contract to convert all entry points');
+            return;
+        }
+        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+        if (!workspaceFolder) {
+            vscode.window.showErrorMessage('No workspace folder open');
+            return;
+        }
+        const contractName = slitherItem.label;
+        const entryPoints = slitherProvider.getEntryPoints().filter((ep) => ep.contract === contractName);
+        if (entryPoints.length === 0) {
+            vscode.window.showWarningMessage('No entry points found for this contract');
+            return;
+        }
+        const confirm = await vscode.window.showQuickPick(['Yes', 'No'], {
+            placeHolder: `Create ${entryPoints.length} flows from ${contractName} entry points?`,
+        });
+        if (confirm !== 'Yes') {
+            return;
+        }
+        let createdCount = 0;
+        await vscode.window.withProgress({
+            location: vscode.ProgressLocation.Notification,
+            title: 'Creating flows from Slither analysis',
+            cancellable: false,
+        }, async (progress) => {
+            for (let i = 0; i < entryPoints.length; i++) {
+                const ep = entryPoints[i];
+                progress.report({
+                    message: `Creating flow for ${ep.function}...`,
+                    increment: (100 / entryPoints.length),
+                });
+                const functionNames = (0, slither_1.buildFlowFromEntryPoint)(ep, slitherProvider.getCallGraph());
+                const functions = await (0, slither_1.mapSlitherFunctionsToSource)(functionNames, workspaceFolder.uri);
+                const flowName = `${ep.contract}.${ep.function}`;
+                const flow = await storage.createFlow(flowName);
+                for (const func of functions) {
+                    await storage.addFunctionToFlow(flow.id, func);
+                }
+                createdCount++;
+            }
+        });
+        refreshAll(provider, codeLensProvider);
+        vscode.window.showInformationMessage(`Created ${createdCount} flows from ${contractName} entry points`);
+    }));
+    // Refresh Slither tree
+    context.subscriptions.push(vscode.commands.registerCommand('flowditor.refreshSlither', () => {
+        if (slitherProvider) {
+            slitherProvider.refresh();
         }
     }));
 }

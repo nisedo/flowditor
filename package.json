@@ -27,6 +27,10 @@
         {
           "id": "flowditor.flowsView",
           "name": "Flows"
+        },
+        {
+          "id": "flowditor.slitherView",
+          "name": "Slither Analysis"
         }
       ]
     },
@@ -99,6 +103,36 @@
         "command": "flowditor.revealInFlow",
         "title": "Reveal in Flow",
         "category": "Flowditor"
+      },
+      {
+        "command": "flowditor.runSlitherAnalysis",
+        "title": "Run Slither Analysis",
+        "category": "Flowditor",
+        "icon": "$(play)"
+      },
+      {
+        "command": "flowditor.clearSlitherAnalysis",
+        "title": "Clear Slither Analysis",
+        "category": "Flowditor",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "flowditor.convertSlitherToFlow",
+        "title": "Convert to Flow",
+        "category": "Flowditor",
+        "icon": "$(add)"
+      },
+      {
+        "command": "flowditor.convertAllSlitherToFlows",
+        "title": "Convert All Entry Points to Flows",
+        "category": "Flowditor",
+        "icon": "$(files)"
+      },
+      {
+        "command": "flowditor.refreshSlither",
+        "title": "Refresh Slither Analysis",
+        "category": "Flowditor",
+        "icon": "$(refresh)"
       }
     ],
     "keybindings": [
@@ -125,6 +159,21 @@
           "command": "flowditor.expandAll",
           "when": "view == flowditor.flowsView",
           "group": "navigation@99"
+        },
+        {
+          "command": "flowditor.runSlitherAnalysis",
+          "when": "view == flowditor.slitherView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "flowditor.refreshSlither",
+          "when": "view == flowditor.slitherView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "flowditor.clearSlitherAnalysis",
+          "when": "view == flowditor.slitherView",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [
@@ -147,6 +196,16 @@
           "command": "flowditor.removeFunction",
           "when": "view == flowditor.flowsView && viewItem == function",
           "group": "1_modification"
+        },
+        {
+          "command": "flowditor.convertSlitherToFlow",
+          "when": "view == flowditor.slitherView && viewItem == slither-entry-point",
+          "group": "1_modification@1"
+        },
+        {
+          "command": "flowditor.convertAllSlitherToFlows",
+          "when": "view == flowditor.slitherView && viewItem == slither-contract",
+          "group": "1_modification@1"
         }
       ],
       "commandPalette": [
@@ -172,6 +231,22 @@
         },
         {
           "command": "flowditor.revealInFlow",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.convertSlitherToFlow",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.convertAllSlitherToFlows",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.refreshSlither",
+          "when": "false"
+        },
+        {
+          "command": "flowditor.clearSlitherAnalysis",
           "when": "false"
         }
       ]

@@ -29,6 +29,17 @@ See which flows a function belongs to directly in the editor:
 - Click the annotation to reveal the function in the sidebar
 - Updates automatically when flows change
 
+### Slither Integration (Solidity)
+
+Automatically detect entry points and call flows in Solidity smart contracts using [Slither](https://github.com/crytic/slither):
+- **Run Analysis** - Click the play button in the Slither Analysis panel to scan your contracts
+- **View Entry Points** - See all public/external functions organized by contract
+- **Explore Call Chains** - Expand entry points to see all functions they call
+- **Convert to Flows** - Right-click to convert detected flows to manual flows for annotation
+- **Batch Convert** - Convert all entry points from a contract at once
+
+**Requirements**: Slither must be installed (`pip install slither-analyzer`)
+
 ### Persistent Storage
 
 - Flows are saved to `.vscode/flowditor.json` in your workspace
@@ -109,6 +120,7 @@ Right-click a function to:
 | `Flowditor: Quick Add Function to Flow` | Add function at cursor to last flow | `Cmd+Shift+A` / `Ctrl+Shift+A` |
 | `Flowditor: Export Flows to JSON` | Export all flows to file | - |
 | `Flowditor: Import Flows from JSON` | Import flows from file | - |
+| `Flowditor: Run Slither Analysis` | Analyze Solidity contracts with Slither | - |
 
 ## Storage
 
@@ -141,6 +153,7 @@ Flows are stored in `.vscode/flowditor.json` in your workspace root:
 
 - VSCode 1.85.0 or higher
 - A language extension that provides document symbols for your file types (e.g., Solidity, TypeScript, Python)
+- **For Slither integration**: Python 3.8+ and Slither (`pip install slither-analyzer`)
 
 ## Extension Settings
 

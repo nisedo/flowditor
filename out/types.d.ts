@@ -52,3 +52,38 @@ export interface FlowsExport {
     exportedAt: number;
     flows: FlowData[];
 }
+/**
+ * Represents a flow auto-detected by Slither
+ */
+export interface SlitherFlowData extends FlowData {
+    entryPoint: {
+        contract: string;
+        function: string;
+        visibility: string;
+    };
+    source: 'slither';
+}
+/**
+ * Tree item for the Slither flows view
+ */
+export declare class SlitherFlowItem extends vscode.TreeItem {
+    readonly label: string;
+    readonly collapsibleState: vscode.TreeItemCollapsibleState;
+    readonly itemType: 'contract' | 'entry-point' | 'function';
+    readonly itemId: string;
+    readonly parentId?: string | undefined;
+    readonly functionData?: FunctionData | undefined;
+    readonly entryPointData?: {
+        contract: string;
+        function: string;
+        visibility: string;
+    } | undefined;
+    constructor(label: string, collapsibleState: vscode.TreeItemCollapsibleState, itemType: 'contract' | 'entry-point' | 'function', itemId: string, parentId?: string | undefined, functionData?: FunctionData | undefined, entryPointData?: {
+        contract: string;
+        function: string;
+        visibility: string;
+    } | undefined);
+    private getIcon;
+    private getTooltip;
+    private getDescription;
+}

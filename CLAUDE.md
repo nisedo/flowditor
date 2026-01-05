@@ -27,16 +27,18 @@ Flowditor is a VSCode extension for security auditors to create and manage "flow
 flowditor/
 ├── src/
 │   ├── extension.ts           # Main entry point, activates extension
-│   ├── types.ts               # TypeScript interfaces (FlowData, FunctionData, FlowItem)
+│   ├── types.ts               # TypeScript interfaces (FlowData, FunctionData, FlowItem, SlitherFlowItem)
 │   ├── storage/
 │   │   └── FlowStorage.ts     # Persistence layer (.vscode/flowditor.json)
 │   ├── providers/
-│   │   ├── FlowsTreeProvider.ts  # TreeView data provider
-│   │   └── FlowCodeLensProvider.ts  # CodeLens provider for in-editor annotations
+│   │   ├── FlowsTreeProvider.ts    # TreeView data provider for manual flows
+│   │   ├── FlowCodeLensProvider.ts # CodeLens provider for in-editor annotations
+│   │   └── SlitherTreeProvider.ts  # TreeView data provider for Slither-detected flows
 │   ├── commands/
-│   │   └── index.ts           # All command implementations
+│   │   └── index.ts           # All command implementations (including Slither commands)
 │   └── utils/
-│       └── symbols.ts         # Symbol provider utilities
+│       ├── symbols.ts         # Symbol provider utilities
+│       └── slither.ts         # Slither integration (run analysis, parse output, map to source)
 ├── resources/
 │   └── flowditor-icon.svg     # Activity bar icon
 ├── package.json               # Extension manifest
@@ -76,6 +78,20 @@ flowditor/
 - `getFunctionAtCursor()` - Get function containing cursor position
 - Filters to callable symbols only (Function, Method, Constructor)
 
+### SlitherTreeProvider (`src/providers/SlitherTreeProvider.ts`)
+- Implements `TreeDataProvider<SlitherFlowItem>` for auto-detected flows
+- Displays contracts → entry points → call chain hierarchy
+- Caches flow data to avoid re-analyzing on tree expansion
+- Provides methods to convert Slither flows to manual flows
+
+### Slither Utilities (`src/utils/slither.ts`)
+- `checkSlitherInstalled()` - Verify Slither is available
+- `runSlitherAnalysis()` - Execute Slither entry-points and call-graph printers
+- `parseEntryPointsOutput()` - Parse Slither entry-points text output
+- `parseDotFile()` - Parse call-graph DOT file format
+- `buildFlowFromEntryPoint()` - Traverse call graph to build function list
+- `mapSlitherFunctionsToSource()` - Map Slither function names to VSCode DocumentSymbols
+
 ## Data Types
 
 ### FlowData
@@ -108,7 +124,38 @@ interface FunctionData {
 - Has `itemType`: 'flow' | 'function'
 - Functions have navigation command attached
 
+### SlitherFlowItem
+- Extends `vscode.TreeItem`
+- Has `itemType`: 'contract' | 'entry-point' | 'function'
+- Entry points store contract/function/visibility metadata
+- Functions have navigation command attached (same as FlowItem)
+
+### SlitherEntryPoint
+```typescript
+interface SlitherEntryPoint {
+  contract: string;
+  function: string;
+  signature: string;
+  visibility: string;     // 'external' | 'public'
+  modifiers: string[];
+}
+```
+
+### CallGraphNode
+```typescript
+interface CallGraphNode {
+  contract: string;
+  function: string;
+  fullName: string;       // contract.function format
+  visibility?: string;
+  calledBy: string[];
+  calls: string[];
+}
+```
+
 ## Commands Reference
+
+### Flow Commands
 
 | Command ID | Description |
 |------------|-------------|
@@ -125,6 +172,16 @@ interface FunctionData {
 | `flowditor.refreshFlows` | Refresh tree view |
 | `flowditor.expandAll` | Expand all flows |
 | `flowditor.revealInFlow` | Reveal function in sidebar (from CodeLens) |
+
+### Slither Commands
+
+| Command ID | Description |
+|------------|-------------|
+| `flowditor.runSlitherAnalysis` | Run Slither to detect entry points and call graphs |
+| `flowditor.clearSlitherAnalysis` | Clear the current Slither analysis |
+| `flowditor.convertSlitherToFlow` | Convert a Slither entry point to a manual flow |
+| `flowditor.convertAllSlitherToFlows` | Convert all entry points from a contract to flows |
+| `flowditor.refreshSlither` | Refresh the Slither tree view |
 
 ## Keybindings
 
@@ -186,6 +243,14 @@ When making changes, verify:
 - [ ] Tree view refreshes correctly
 - [ ] CodeLens annotations appear above functions in flows
 - [ ] Clicking CodeLens reveals function in sidebar
+
+### Slither Integration Testing
+- [ ] Slither analysis runs on Solidity projects
+- [ ] Entry points are detected and displayed by contract
+- [ ] Call chains are shown when expanding entry points
+- [ ] "Convert to Flow" creates a manual flow with correct functions
+- [ ] "Convert All Entry Points" batch-creates flows
+- [ ] Functions in Slither view navigate to source code
 
 ## Common Patterns
 

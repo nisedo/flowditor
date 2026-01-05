@@ -39,6 +39,7 @@ const vscode = __importStar(require("vscode"));
 const FlowStorage_1 = require("./storage/FlowStorage");
 const FlowsTreeProvider_1 = require("./providers/FlowsTreeProvider");
 const FlowCodeLensProvider_1 = require("./providers/FlowCodeLensProvider");
+const SlitherTreeProvider_1 = require("./providers/SlitherTreeProvider");
 const commands_1 = require("./commands");
 /**
  * Extension activation
@@ -51,16 +52,25 @@ function activate(context) {
     const flowsProvider = new FlowsTreeProvider_1.FlowsTreeProvider(storage);
     // Initialize code lens provider
     const codeLensProvider = new FlowCodeLensProvider_1.FlowCodeLensProvider(storage);
-    // Register tree view
+    // Initialize Slither tree provider
+    const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+    const slitherProvider = new SlitherTreeProvider_1.SlitherTreeProvider(workspaceFolder?.uri);
+    // Register tree view for manual flows
     const treeView = vscode.window.createTreeView('flowditor.flowsView', {
         treeDataProvider: flowsProvider,
         showCollapseAll: true,
     });
     context.subscriptions.push(treeView);
+    // Register tree view for Slither-detected flows
+    const slitherTreeView = vscode.window.createTreeView('flowditor.slitherView', {
+        treeDataProvider: slitherProvider,
+        showCollapseAll: true,
+    });
+    context.subscriptions.push(slitherTreeView);
     // Register code lens provider for all file types
     context.subscriptions.push(vscode.languages.registerCodeLensProvider({ scheme: 'file' }, codeLensProvider));
     // Register all commands
-    (0, commands_1.registerCommands)(context, storage, flowsProvider, treeView, codeLensProvider);
+    (0, commands_1.registerCommands)(context, storage, flowsProvider, treeView, codeLensProvider, slitherProvider);
 }
 /**
  * Extension deactivation

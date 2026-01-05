@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FlowItem = void 0;
+exports.SlitherFlowItem = exports.FlowItem = void 0;
 const vscode = __importStar(require("vscode"));
 /**
  * Tree item for the flows view
@@ -101,4 +101,88 @@ class FlowItem extends vscode.TreeItem {
     }
 }
 exports.FlowItem = FlowItem;
+/**
+ * Tree item for the Slither flows view
+ */
+class SlitherFlowItem extends vscode.TreeItem {
+    constructor(label, collapsibleState, itemType, itemId, parentId, functionData, entryPointData) {
+        super(label, collapsibleState);
+        this.label = label;
+        this.collapsibleState = collapsibleState;
+        this.itemType = itemType;
+        this.itemId = itemId;
+        this.parentId = parentId;
+        this.functionData = functionData;
+        this.entryPointData = entryPointData;
+        this.contextValue = `slither-${itemType}`;
+        this.iconPath = this.getIcon();
+        this.tooltip = this.getTooltip();
+        if (itemType === 'function' && functionData) {
+            this.command = {
+                command: 'flowditor.goToFunction',
+                title: 'Go to Function',
+                arguments: [functionData],
+            };
+            this.description = this.getDescription();
+        }
+        if (itemType === 'entry-point' && entryPointData) {
+            this.description = entryPointData.visibility;
+        }
+    }
+    getIcon() {
+        switch (this.itemType) {
+            case 'contract':
+                return new vscode.ThemeIcon('symbol-class');
+            case 'entry-point':
+                return new vscode.ThemeIcon('debug-start');
+            case 'function':
+                if (this.functionData) {
+                    switch (this.functionData.kind) {
+                        case vscode.SymbolKind.Function:
+                            return new vscode.ThemeIcon('symbol-function');
+                        case vscode.SymbolKind.Method:
+                            return new vscode.ThemeIcon('symbol-method');
+                        case vscode.SymbolKind.Constructor:
+                            return new vscode.ThemeIcon('symbol-constructor');
+                        default:
+                            return new vscode.ThemeIcon('symbol-function');
+                    }
+                }
+                return new vscode.ThemeIcon('symbol-function');
+            default:
+                return new vscode.ThemeIcon('symbol-function');
+        }
+    }
+    getTooltip() {
+        switch (this.itemType) {
+            case 'contract':
+                return `Contract: ${this.label}`;
+            case 'entry-point':
+                if (this.entryPointData) {
+                    return `Entry Point: ${this.entryPointData.contract}.${this.entryPointData.function} (${this.entryPointData.visibility})`;
+                }
+                return `Entry Point: ${this.label}`;
+            case 'function':
+                if (this.functionData) {
+                    const uri = vscode.Uri.parse(this.functionData.uri);
+                    const fileName = uri.path.split('/').pop() || '';
+                    const line = this.functionData.range.start.line + 1;
+                    return `${this.functionData.name} - ${fileName}:${line}`;
+                }
+                return this.label;
+            default:
+                return this.label;
+        }
+    }
+    getDescription() {
+        if (this.functionData) {
+            const uri = vscode.Uri.parse(this.functionData.uri);
+            const fileName = uri.path.split('/').pop() || '';
+            const line = this.functionData.range.start.line + 1;
+            return `${fileName}:${line}`;
+        }
+        return '';
+    }
+}
+exports.SlitherFlowItem = SlitherFlowItem;
 //# sourceMappingURL=types.js.map
