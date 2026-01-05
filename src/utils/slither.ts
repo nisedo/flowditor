@@ -116,27 +116,38 @@ async function runSlitherEntryPoints(target: string): Promise<SlitherEntryPoint[
 }
 
 /**
+ * Strip ANSI color codes from string
+ */
+function stripAnsiCodes(str: string): string {
+  // eslint-disable-next-line no-control-regex
+  return str.replace(/\x1b\[[0-9;]*m/g, '');
+}
+
+/**
  * Parse Slither entry-points output
- * Example output:
- * Contract MyContract
- * +----------+------------+
- * | Function | Visibility |
- * +----------+------------+
- * | mint     | external   |
- * | transfer | public     |
- * +----------+------------+
+ * Actual format from Slither:
+ * Contract CollateralTracker (contracts/CollateralTracker.sol#38-1664)
+ * +----------------------------------------------------------------+---------------------------+----------------+
+ * | Function                                                       | Modifiers                 | Inherited From |
+ * +----------------------------------------------------------------+---------------------------+----------------+
+ * | initialize()                                                   |                           |                |
+ * | transfer(address,uint256)                                      |                           |                |
+ * +----------------------------------------------------------------+---------------------------+----------------+
  */
 function parseEntryPointsOutput(output: string): SlitherEntryPoint[] {
   const entryPoints: SlitherEntryPoint[] = [];
-  const lines = output.split('\n');
+
+  // Strip ANSI color codes first
+  const cleanOutput = stripAnsiCodes(output);
+  const lines = cleanOutput.split('\n');
 
   let currentContract = '';
   let inTable = false;
   let headerParsed = false;
 
   for (const line of lines) {
-    // Match contract declaration
-    const contractMatch = line.match(/^Contract\s+(\w+)/);
+    // Match contract declaration - format: "Contract ContractName (path/to/file.sol#line-line)"
+    const contractMatch = line.match(/^Contract\s+(\w+)\s*\(/);
     if (contractMatch) {
       currentContract = contractMatch[1];
       inTable = false;
@@ -150,32 +161,38 @@ function parseEntryPointsOutput(output: string): SlitherEntryPoint[] {
       continue;
     }
 
-    // Skip header row
-    if (inTable && line.includes('Function') && line.includes('Visibility')) {
+    // Skip header row - look for "Function" column header
+    if (inTable && line.includes('Function') && line.includes('|')) {
       headerParsed = true;
       continue;
     }
 
-    // Parse function row
+    // Parse function row - all functions in entry-points output are already entry points
     if (inTable && headerParsed && line.includes('|') && currentContract) {
       const parts = line.split('|').map((p) => p.trim()).filter((p) => p);
-      if (parts.length >= 2) {
-        const functionName = parts[0];
-        const visibility = parts[1];
+      if (parts.length >= 1) {
+        let functionName = parts[0];
 
-        // Skip internal/private functions and special functions
-        if (
-          visibility === 'external' ||
-          visibility === 'public'
-        ) {
-          entryPoints.push({
-            contract: currentContract,
-            function: functionName,
-            signature: `${functionName}()`, // Basic signature, could be enhanced
-            visibility,
-            modifiers: [],
-          });
+        // Skip empty or invalid function names
+        if (!functionName || functionName.startsWith('+') || functionName.startsWith('-')) {
+          continue;
         }
+
+        // Extract modifiers if present (second column)
+        const modifiers = parts.length >= 2 ? parts[1].split(',').map(m => m.trim()).filter(m => m) : [];
+
+        // Determine visibility - entry-points printer shows external/public functions
+        // If "payable" is in modifiers, it's likely external
+        // Otherwise assume external since these are state-changing entry points
+        const visibility = modifiers.includes('payable') ? 'external' : 'external';
+
+        entryPoints.push({
+          contract: currentContract,
+          function: functionName,
+          signature: functionName.includes('(') ? functionName : `${functionName}()`,
+          visibility,
+          modifiers: modifiers.filter(m => m !== 'payable'),
+        });
       }
     }
   }
