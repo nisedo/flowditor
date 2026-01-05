@@ -3,7 +3,7 @@
 > **Note**: When implementing any feature, update README.md and CLAUDE.md accordingly.
 
 ## Navigation & Usability
-- [ ] **Drag & drop reordering** - Reorder functions within a flow by dragging
+- [x] **Drag & drop reordering** - Reorder functions within a flow by dragging
 - [x] **Quick add from cursor** - Add the function at cursor position directly without showing the picker (`Cmd+Shift+A`)
 - [ ] **Move function between flows** - Move a function from one flow to another
 - [ ] **Duplicate flow** - Clone an existing flow as a starting point

@@ -49,11 +49,13 @@ flowditor/
 - Reads/writes flows to `.vscode/flowditor.json`
 - Tracks last used flow in workspaceState (for quick add feature)
 - Handles export/import to external JSON files
+- `moveFunctionInFlow()` - Reorders functions within a flow
 
 ### FlowsTreeProvider (`src/providers/FlowsTreeProvider.ts`)
-- Implements `TreeDataProvider<FlowItem>`
+- Implements `TreeDataProvider<FlowItem>` and `TreeDragAndDropController<FlowItem>`
 - Fetches fresh symbol positions when building tree (handles file changes)
 - Groups functions by file URI to minimize symbol provider calls
+- Supports drag-and-drop reordering of functions within a flow (with confirmation dialog)
 
 ### FlowCodeLensProvider (`src/providers/FlowCodeLensProvider.ts`)
 - Implements `CodeLensProvider` to show flow membership in editor
@@ -186,6 +188,7 @@ When making changes, verify:
 - [ ] Tree view refreshes correctly
 - [ ] CodeLens annotations appear above functions in flows
 - [ ] Clicking CodeLens reveals function in sidebar
+- [ ] Drag-and-drop reordering works within a flow
 
 ## Common Patterns
 
